@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de guias e obrigações</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1553c4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Obrigações">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7faff,#06112a);--ink:light-dark(#0b1530,#e8efff);--mute:light-dark(#56627a,#9fb0cf);
+--line:light-dark(#dde6f4,#1b2d52);--mist:light-dark(#e6efff,#0f2247);--card:light-dark(#ffffff,#0b1a38);
+--green:light-dark(#1d5fd6,#3d7ff0);--head:light-dark(#1553c4,#0d2b6b);--greenInk:light-dark(#1a56c0,#8bb8ff);--red:light-dark(#c4271b,#ff7a6e);--redBg:light-dark(#fdecea,#3a1512);
+--amber:light-dark(#9a5200,#ffb766);--amberBg:light-dark(#fff3e0,#3a2610);--blue:light-dark(#4338ca,#b4bcff);--blueBg:light-dark(#ecebff,#1e1b4b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+header{background:var(--head);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px}
+.wrap{max-width:1000px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:28px;line-height:1.05;margin:0}
+.comp{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px}
+.comp button{border:0;background:transparent;width:44px;height:40px;border-radius:999px;font-size:20px;color:#fff}
+.comp button:hover{background:rgba(255,255,255,.25)}
+.comp b{font-family:"Space Grotesk";font-weight:700;font-size:18px;min-width:96px;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.kpi{border:0;text-align:left;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;color:#fff}
+.kpi.on{background:#fff;color:#0b3a8f}
+.kpi .num{font-size:34px;line-height:1;display:block}
+.kpi span{font-size:13px}
+.bar{height:6px;background:rgba(255,255,255,.22);border-radius:9px;margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:#9cc4ff}
+.prog{font-size:13px;margin-top:6px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;padding:0 12px}
+nav button{border:0;background:none;padding:14px 12px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;min-height:48px}
+nav button.on{color:var(--ink);border-color:var(--green)}
+main{padding:16px 16px calc(env(safe-area-inset-bottom) + 40px)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input,.tools select{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+.tools input{flex:1 1 180px}
+.btn{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.note{background:var(--mist);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.note button{border:0;background:none;color:var(--greenInk);font-weight:600;text-decoration:underline;padding:0}
+.day{margin:20px 0 6px;display:flex;align-items:baseline;gap:10px}
+.day h2{font-size:20px;margin:0}
+.day span{color:var(--mute);font-size:14px}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.chk{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:none;display:grid;place-items:center;margin:auto}
+.chk.ok{background:var(--green);border-color:var(--green);color:#fff}
+.chk svg{width:18px;height:18px}
+.tx{border:0;background:none;text-align:left;padding:4px 0}
+.tx b{display:block;font-weight:600}
+.tx small{color:var(--mute);font-size:14px}
+.done .tx b{text-decoration:line-through;color:var(--mute)}
+.pill{font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.p-late{background:var(--redBg);color:var(--red)}
+.p-soon{background:var(--amberBg);color:var(--amber)}
+.p-ok{background:var(--mist);color:var(--greenInk)}
+.p-done{background:var(--mist);color:var(--greenInk)}
+.p-and{background:var(--blueBg);color:var(--blue)}
+.p-disp{background:var(--line);color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.cards{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 150px}
+.card input,.card select,dialog input,dialog select,dialog textarea{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;width:100%}
+dialog textarea{height:80px;padding:8px 10px}
+.name{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:8px 12px;font-size:14px;min-height:40px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+label.f{display:block;font-size:13px;color:var(--mute);margin-top:10px}
+label.f>*{margin-top:4px;color:var(--ink)}
+dialog{border:0;border-radius:18px;padding:20px;width:min(520px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 4px;font-size:22px}
+.acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.foot{color:var(--mute);font-size:13px;margin-top:24px}
+#login{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;place-items:center;padding:20px}
+#login.show{display:grid}
+#login form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+#login h2{margin:0 0 6px;font-size:26px}
+#login input{height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px;width:100%}
+#login .btn{width:100%;margin-top:14px}
+#login .lnk{border:0;background:none;color:var(--greenInk);font-weight:600;padding:10px 0;width:auto}
+#lErr{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+nav .wrap{align-items:center}#sair{margin-left:auto;border:0;background:none;color:var(--mute);font-size:14px;padding:12px 4px;min-height:44px;font-weight:500;border-bottom:0}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Guias e obrigações</h1>
+    <div class="comp" aria-label="Competência">
+      <button id="prev" aria-label="Competência anterior">‹</button>
+      <b id="compLbl">—</b>
+      <button id="next" aria-label="Próxima competência">›</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar"><i id="barFill" style="width:0"></i></div>
+  <div class="prog" id="prog">Carregando…</div>
+</div></header>
+<nav><div class="wrap">
+  <button data-v="tarefas" class="on">Tarefas</button>
+  <button data-v="empresas">Empresas</button>
+  <button data-v="obrigacoes">Obrigações</button>
+  <button id="sair" title="Sair">Sair</button>
+</div></nav>
+<main><div class="wrap" id="main"><p class="empty">Carregando dados…</p></div></main>
+
+<div id="login"><form id="lForm"><h2>Guias e obrigações</h2><p style="color:var(--mute);margin:0 0 10px">Entre com seu e-mail e senha.</p>
+<label class="f">E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+<label class="f">Senha<input id="lSenha" type="password" autocomplete="current-password" minlength="6" required></label>
+<div id="lErr"></div>
+<button class="btn pri" id="lEntrar">Entrar</button>
+<button type="button" class="btn" id="lCriar">Criar conta (primeiro acesso)</button>
+<button type="button" class="lnk" id="lReset">Esqueci a senha</button></form></div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+window.dbReady=new Promise(r=>window.__setDb=r);
+{
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const ST={pendente:'Pendente',andamento:'Em andamento',entregue:'Entregue',dispensada:'Dispensada'};
+const REG=['Lucro Real','Lucro Presumido','Simples Nacional','MEI'];
+const TIPOS={fixo:'Dia fixo',util:'Dia útil (n-ésimo)',ultimo:'Último dia útil'};
+const AJ={nenhum:'Não ajusta',antecipa:'Antecipa se não for dia útil',prorroga:'Prorroga se não for dia útil'};
+const PER={mensal:'Mensal',trimestral:'Trimestral',realmensal:'Mensal no Real, trimestral nos demais',avulsa:'Quando houver (esporádica)'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const br=s=>{if(!s)return'';const d=parse(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
+const slug=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+const compLabel=c=>{const[y,m]=c.split('-');return MES[+m-1]+'/'+y};
+const addMonth=(c,n)=>{const[y,m]=c.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+
+/* Feriados nacionais e bancários */
+const hcache={};
+function feriados(y){
+  if(hcache[y])return hcache[y];
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  const pas=new Date(y,mo-1,da),rel=n=>{const x=new Date(pas);x.setDate(x.getDate()+n);return iso(x)};
+  const s=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'].map(x=>y+'-'+x));
+  [-48,-47,-2,60].forEach(n=>s.add(rel(n)));
+  return hcache[y]=s;
+}
+const util=d=>{const w=d.getDay();return w>0&&w<6&&!feriados(d.getFullYear()).has(iso(d))};
+function vencimento(comp,o){
+  const[y,m]=comp.split('-').map(Number);const meses=Number(o.meses)||0;const base=new Date(y,m-1+meses,1);
+  const Y=base.getFullYear(),M=base.getMonth();
+  if(o.tipo==='util'){let n=0,d=new Date(Y,M,1);while(d.getMonth()===M){if(util(d)&&++n>=(Number(o.dia)||1))return iso(d);d.setDate(d.getDate()+1)}return iso(new Date(Y,M+1,0))}
+  if(o.tipo==='ultimo'){const d=new Date(Y,M+1,0);while(!util(d))d.setDate(d.getDate()-1);return iso(d)}
+  const last=new Date(Y,M+1,0).getDate();const d=new Date(Y,M,Math.min(Number(o.dia)||1,last));
+  if(o.ajuste==='antecipa')while(!util(d))d.setDate(d.getDate()-1);
+  if(o.ajuste==='prorroga')while(!util(d))d.setDate(d.getDate()+1);
+  return iso(d);
+}
+function situ(t){
+  if(t.status==='entregue')return['Entregue','p-done','ok'];
+  if(t.status==='dispensada')return['Dispensada','p-disp','disp'];
+  if(!t.venc)return['Sem data','p-disp','pend'];
+  const n=Math.round((parse(t.venc)-today())/864e5);
+  if(n<0)return['Atrasada há '+(-n)+(n===-1?' dia':' dias'),'p-late','late'];
+  if(n===0)return['Vence hoje','p-soon','soon'];
+  if(n<=5)return['Vence em '+n+(n===1?' dia':' dias'),'p-soon','soon'];
+  return[t.status==='andamento'?'Em andamento':'No prazo',t.status==='andamento'?'p-and':'p-ok','pend'];
+}
+
+const S={view:'tarefas',comp:(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)})(),filtro:'todas',busca:'',fobr:''};
+const EMP=new Map(),OBR=new Map(),TAR=new Map();
+let db=null,loaded={e:false,o:false,t:false},pending=false;
+
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
+const fail=e=>{console.error(e);toast(e?.code==='quota_exceeded'?'Espaço do banco de dados cheio.':'Não foi possível salvar. Tente de novo.')};
+const sortPt=(a,b)=>a.localeCompare(b,'pt-BR');
+const empNome=t=>EMP.get(t.emp)?.nome||t.empNome||t.emp;
+const obrNome=t=>OBR.get(t.obr)?.nome||t.obrNome||t.obr;
+const obrList=()=>[...OBR.entries()].sort((a,b)=>(a[1].ordem??99)-(b[1].ordem??99)||sortPt(a[1].nome,b[1].nome));
+const empList=()=>[...EMP.entries()].sort((a,b)=>sortPt(a[1].nome,b[1].nome));
+const tarComp=()=>[...TAR.entries()].filter(([,t])=>t.comp===S.comp);
+
+function header(){
+  $('compLbl').textContent=compLabel(S.comp);
+  const ts=tarComp().map(([,t])=>situ(t)[2]);
+  const c={pend:0,late:0,soon:0,ok:0};ts.forEach(k=>{if(k==='late')c.late++;else if(k==='soon')c.soon++;else if(k==='ok')c.ok++;if(k==='pend'||k==='late'||k==='soon')c.pend++});
+  const k=[['pendentes','A fazer',c.pend],['atrasadas','Atrasadas',c.late],['proximas','Vencem em 5 dias',c.soon],['entregues','Entregues',c.ok]];
+  $('kpis').innerHTML=k.map(([id,l,n])=>`<button class="kpi${S.filtro===id&&S.view==='tarefas'?' on':''}" data-f="${id}"><span class="num">${n}</span><span>${l}</span></button>`).join('');
+  const tot=ts.filter(x=>x!=='disp').length,pct=tot?Math.round(c.ok/tot*100):0;
+  $('barFill').style.width=pct+'%';
+  $('prog').textContent=tot?`${c.ok} de ${tot} entregues (${pct}%) na competência ${compLabel(S.comp)}`:`Nenhuma tarefa em ${compLabel(S.comp)} ainda`;
+}
+
+const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg>';
+function viewTarefas(){
+  const outras=[...TAR.values()].filter(t=>t.comp!==S.comp&&situ(t)[2]==='late');
+  let list=tarComp().map(([id,t])=>({id,t,s:situ(t)}));
+  const q=S.busca.trim().toLowerCase();
+  if(q)list=list.filter(x=>(empNome(x.t)+' '+obrNome(x.t)+' '+(x.t.resp||'')).toLowerCase().includes(q));
+  if(S.fobr)list=list.filter(x=>x.t.obr===S.fobr);
+  const F={pendentes:k=>k==='pend'||k==='late'||k==='soon',atrasadas:k=>k==='late',proximas:k=>k==='soon',entregues:k=>k==='ok'};
+  if(F[S.filtro])list=list.filter(x=>F[S.filtro](x.s[2]));
+  list.sort((a,b)=>(a.t.venc||'9').localeCompare(b.t.venc||'9')||sortPt(obrNome(a.t),obrNome(b.t))||sortPt(empNome(a.t),empNome(b.t)));
+  const groups=[];list.forEach(x=>{const g=groups[groups.length-1];if(g&&g.d===x.t.venc)g.items.push(x);else groups.push({d:x.t.venc,items:[x]})});
+  const sem=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const fl={todas:'Todas',pendentes:'A fazer',atrasadas:'Atrasadas',proximas:'Vencem em 5 dias',entregues:'Entregues'};
+  return `${outras.length?`<div class="note">${outras.length} tarefa(s) atrasada(s) em outras competências. <button id="verAtr">Ver a mais antiga</button></div>`:''}
+  <div class="tools">
+    <input id="busca" type="search" placeholder="Buscar empresa, obrigação ou responsável" value="${esc(S.busca)}">
+    <select id="fobr" aria-label="Obrigação"><option value="">Todas as obrigações</option>${obrList().map(([id,o])=>`<option value="${esc(id)}"${S.fobr===id?' selected':''}>${esc(o.nome)}</option>`).join('')}</select>
+    <select id="fst" aria-label="Situação">${Object.entries(fl).map(([k,l])=>`<option value="${k}"${S.filtro===k?' selected':''}>${l}</option>`).join('')}</select>
+  </div>
+  <div class="tools"><button class="btn pri" id="gerar">Gerar tarefas de ${compLabel(S.comp)}</button><button class="btn" id="avulsa">+ Tarefa avulsa</button></div>
+  ${groups.length?groups.map(g=>{const d=g.d?parse(g.d):null;return `<div class="day"><h2>${d?sem[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1):'Sem vencimento'}</h2><span>${g.items.length} tarefa(s)</span></div>`+
+    g.items.map(({id,t,s})=>`<div class="task${t.status==='entregue'?' done':''}"><button class="chk${t.status==='entregue'?' ok':''}" data-chk="${esc(id)}" aria-label="Marcar como entregue">${t.status==='entregue'?CHK:''}</button>
+    <button class="tx" data-open="${esc(id)}"><b>${esc(empNome(t))}</b><small>${esc(obrNome(t))}${t.resp?' · '+esc(t.resp):''}${t.cliente?' · enviado ao cliente':''}</small></button>
+    <span class="pill ${s[1]}">${esc(s[0])}</span></div>`).join('')}).join('')
+  :`<p class="empty">${TAR.size||tarComp().length?'Nenhuma tarefa com esse filtro.':'Nenhuma tarefa nesta competência. Toque em “Gerar tarefas” para criar a partir do cadastro de empresas.'}</p>`}
+  <p class="foot">Vencimentos consideram fins de semana, feriados nacionais, Carnaval e Corpus Christi. Feriados municipais não entram: ajuste a data na tarefa se precisar.</p>`;
+}
+
+function viewEmpresas(){
+  const ol=obrList();
+  return `<div class="card"><div class="row"><input id="novaEmp" placeholder="Nome da nova empresa"><select id="novaReg">${REG.map(r=>`<option>${r}</option>`).join('')}</select><button class="btn pri" id="addEmp" style="flex:0 0 auto">Adicionar</button></div></div>
+  <p class="foot" style="margin:12px 0">Toque nas obrigações para ligar ou desligar em cada empresa. Serviços esporádicos (ISS Retido, EFD-Reinf) podem ser ligados só quando houver. As mudanças valem para os próximos meses gerados.</p>
+  <div class="cards">${empList().map(([id,e])=>{const on=new Set(e.obrigacoes||[]);return `<div class="card" data-emp="${esc(id)}">
+    <div class="row"><input class="name" data-ef="nome" value="${esc(e.nome)}" aria-label="Nome"><select data-ef="regime" aria-label="Regime">${REG.map(r=>`<option${e.regime===r?' selected':''}>${r}</option>`).join('')}</select></div>
+    <div class="chips">${ol.map(([oid,o])=>`<button class="chip${on.has(oid)?' on':''}" data-tog="${esc(oid)}" aria-pressed="${on.has(oid)}">${esc(o.nome)}</button>`).join('')}</div>
+    <label class="f">Observações<input data-ef="obs" value="${esc(e.obs||'')}"></label>
+    <div class="acts"><span></span><button class="btn danger" data-delemp="${esc(id)}">Excluir empresa</button></div></div>`}).join('')||'<p class="empty">Nenhuma empresa cadastrada.</p>'}</div>`;
+}
+
+function viewObrigacoes(){
+  const sel=(k,obj,v)=>`<select data-of="${k}">${Object.entries(obj).map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`;
+  return `<div class="tools"><button class="btn pri" id="addObr">+ Nova obrigação</button></div>
+  <div class="cards">${obrList().map(([id,o])=>`<div class="card" data-obr="${esc(id)}">
+    <input class="name" data-of="nome" value="${esc(o.nome)}" aria-label="Nome">
+    <div class="row"><label class="f">Tipo de prazo${sel('tipo',TIPOS,o.tipo)}</label><label class="f">Dia<input type="number" min="1" max="31" inputmode="numeric" data-of="dia" value="${esc(o.dia??'')}"></label><label class="f">Meses após a competência<input type="number" min="0" max="12" inputmode="numeric" data-of="meses" value="${esc(o.meses??1)}"></label></div>
+    <div class="row"><label class="f">Se cair em dia não útil${sel('ajuste',AJ,o.ajuste||'nenhum')}</label><label class="f">Periodicidade${sel('per',PER,o.per||'mensal')}</label></div>
+    <label class="f">Observações<input data-of="obs" value="${esc(o.obs||'')}"></label>
+    <p class="foot" style="margin:8px 0 0">Exemplo: competência ${compLabel(S.comp)} vence em ${br(vencimento(S.comp,o))}.</p>
+    <div class="acts"><span></span><button class="btn danger" data-delobr="${esc(id)}">Excluir obrigação</button></div></div>`).join('')}</div>`;
+}
+
+function render(){
+  header();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  if(!db){$('main').innerHTML='<p class="empty">Entre com sua conta para ver os dados.</p>';return}
+  if(!(loaded.e&&loaded.o&&loaded.t)){$('main').innerHTML='<p class="empty">Carregando dados…</p>';return}
+  if(!EMP.size&&!OBR.size&&!TAR.size){$('main').innerHTML='<div class="card" style="margin-top:20px"><h2 style="margin:0 0 6px">Sua conta está vazia</h2><p>Para trazer seus dados: no app antigo (no Claude), abra a aba Empresas e toque em <b>Copiar backup</b>. Depois cole aqui embaixo.</p><textarea id="bkp" style="width:100%;height:120px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:16px" placeholder="Cole o backup aqui"></textarea><button class="btn pri" id="importar" style="margin-top:10px">Importar dados</button></div>';return}
+  const a=document.activeElement;
+  if(S.view!=='tarefas'&&a&&$('main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){pending=true;return}
+  const focusId=a&&a.id==='busca';
+  $('main').innerHTML=S.view==='empresas'?viewEmpresas():S.view==='obrigacoes'?viewObrigacoes():viewTarefas();
+  if(focusId){const b=$('busca');b.focus();b.setSelectionRange(b.value.length,b.value.length)}
+}
+$('main').addEventListener('focusout',()=>setTimeout(()=>{if(pending){pending=false;render()}},50));
+
+/* Ações */
+async function gerar(){
+  const[,m]=S.comp.split('-').map(Number);const tri=m%3===0;let n=0;
+  const btn=$('gerar');if(btn){btn.disabled=true;btn.textContent='Gerando…'}
+  try{
+    for(const[eid,e]of empList())for(const oid of e.obrigacoes||[]){
+      const o=OBR.get(oid);if(!o)continue;
+      if(o.per==='trimestral'&&!tri)continue;
+      if(o.per==='realmensal'&&e.regime!=='Lucro Real'&&!tri)continue;
+      const id=S.comp+'_'+eid+'_'+oid;if(TAR.has(id))continue;
+      await db.doc('tarefas/'+id).set({comp:S.comp,emp:eid,obr:oid,empNome:e.nome,obrNome:o.nome,venc:vencimento(S.comp,o),status:'pendente',resp:'',entrega:'',cliente:'',comprov:'',obs:''});n++;
+    }
+    toast(n?`${n} tarefa(s) criada(s).`:'Tudo já estava criado para este mês.');
+  }catch(e){fail(e)}
+  render();
+}
+async function toggle(id){
+  const t=TAR.get(id);if(!t)return;
+  const ent=t.status!=='entregue';
+  try{await db.doc('tarefas/'+id).update(ent?{status:'entregue',entrega:t.entrega||iso(today())}:{status:'pendente'})}catch(e){fail(e)}
+}
+function abrir(id){
+  const t=TAR.get(id);if(!t)return;const d=$('dlg');
+  d.innerHTML=`<form method="dialog" id="fT"><h2>${esc(empNome(t))}</h2><div style="color:var(--mute)">${esc(obrNome(t))} · competência ${compLabel(t.comp)}</div>
+  <div class="row"><label class="f">Status<select id="tStatus">${Object.entries(ST).map(([k,l])=>`<option value="${k}"${t.status===k?' selected':''}>${l}</option>`).join('')}</select></label><label class="f">Vencimento<input type="date" id="tVenc" value="${esc(t.venc||'')}"></label></div>
+  <div class="row"><label class="f">Data de entrega<input type="date" id="tEnt" value="${esc(t.entrega||'')}"></label><label class="f">Enviado ao cliente em<input type="date" id="tCli" value="${esc(t.cliente||'')}"></label></div>
+  <label class="f">Responsável<input id="tResp" value="${esc(t.resp||'')}"></label>
+  <label class="f">Comprovante (nº do recibo ou link)<input id="tComp" value="${esc(t.comprov||'')}"></label>
+  ${/^https:\/\//.test(t.comprov||'')?`<a href="${esc(t.comprov)}" target="_blank" rel="noopener">Abrir comprovante</a>`:''}
+  <label class="f">Observações<textarea id="tObs">${esc(t.obs||'')}</textarea></label>
+  <div class="acts"><button type="button" class="btn danger" id="tDel">Excluir</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="tX">Cancelar</button><button class="btn pri" id="tOk">Salvar</button></span></div></form>`;
+  d.showModal();
+  $('tX').onclick=()=>d.close();
+  $('tDel').onclick=async e=>{const b=e.currentTarget;if(b.dataset.c){try{await db.doc('tarefas/'+id).delete();d.close();toast('Tarefa excluída.')}catch(er){fail(er)}}else{b.dataset.c=1;b.textContent='Confirmar exclusão'}};
+  $('fT').onsubmit=async ev=>{ev.preventDefault();
+    const nv={status:$('tStatus').value,venc:$('tVenc').value,entrega:$('tEnt').value,cliente:$('tCli').value,resp:$('tResp').value.trim(),comprov:$('tComp').value.trim(),obs:$('tObs').value};
+    if(nv.status==='entregue'&&!nv.entrega)nv.entrega=iso(today());
+    const ch={};for(const k in nv)if((t[k]||'')!==nv[k])ch[k]=nv[k];
+    try{if(Object.keys(ch).length)await db.doc('tarefas/'+id).update(ch);d.close()}catch(er){fail(er)}};
+}
+function avulsa(){
+  const d=$('dlg');
+  d.innerHTML=`<form method="dialog" id="fA"><h2>Tarefa avulsa</h2><div style="color:var(--mute)">Competência ${compLabel(S.comp)}</div>
+  <label class="f">Empresa<select id="aEmp">${empList().map(([id,e])=>`<option value="${esc(id)}">${esc(e.nome)}</option>`).join('')}</select></label>
+  <label class="f">Obrigação<select id="aObr">${obrList().map(([id,o])=>`<option value="${esc(id)}">${esc(o.nome)}</option>`).join('')}</select></label>
+  <div class="acts"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn" id="aX">Cancelar</button><button class="btn pri">Criar</button></span></div></form>`;
+  d.showModal();$('aX').onclick=()=>d.close();
+  $('fA').onsubmit=async ev=>{ev.preventDefault();const eid=$('aEmp').value,oid=$('aObr').value,id=S.comp+'_'+eid+'_'+oid;
+    if(TAR.has(id)){toast('Essa tarefa já existe neste mês.');return}
+    const e=EMP.get(eid),o=OBR.get(oid);
+    try{await db.doc('tarefas/'+id).set({comp:S.comp,emp:eid,obr:oid,empNome:e.nome,obrNome:o.nome,venc:vencimento(S.comp,o),status:'pendente',resp:'',entrega:'',cliente:'',comprov:'',obs:''});d.close();toast('Tarefa criada.')}catch(er){fail(er)}};
+}
+
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;S.view=b.dataset.v;pending=false;render();scrollTo(0,0)});
+$('prev').onclick=()=>{S.comp=addMonth(S.comp,-1);render()};
+$('next').onclick=()=>{S.comp=addMonth(S.comp,1);render()};
+$('kpis').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.view='tarefas';S.filtro=S.filtro===b.dataset.f?'todas':b.dataset.f;render()});
+const M=$('main');
+M.addEventListener('input',e=>{if(e.target.id==='busca'){S.busca=e.target.value;render()}});
+M.addEventListener('change',async e=>{
+  const x=e.target;
+  if(x.id==='fobr'){S.fobr=x.value;render();return}
+  if(x.id==='fst'){S.filtro=x.value;render();return}
+  const ce=x.closest('[data-emp]'),co=x.closest('[data-obr]');
+  try{
+    if(ce&&x.dataset.ef){const v=x.value.trim();if(x.dataset.ef==='nome'&&!v)return;await db.doc('empresas/'+ce.dataset.emp).update({[x.dataset.ef]:v});toast('Salvo.')}
+    if(co&&x.dataset.of){let v=x.value;if(x.dataset.of==='dia'||x.dataset.of==='meses')v=v===''?null:Number(v);if(x.dataset.of==='nome'&&!String(v).trim())return;await db.doc('obrigacoes/'+co.dataset.obr).update({[x.dataset.of]:v});toast('Salvo.')}
+  }catch(er){fail(er)}
+});
+M.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='gerar')return gerar();
+  if(b.id==='importar'){b.disabled=true;b.textContent='Importando…';try{let data;try{data=JSON.parse($('bkp').value)}catch(_){toast('Backup inválido. Copie de novo no app antigo.');b.disabled=false;b.textContent='Importar dados';return}const n=await window.importSeed(data);toast(n+' registros importados.')}catch(er){fail(er);b.disabled=false;b.textContent='Importar dados'}return}
+  if(b.id==='avulsa')return avulsa();
+  if(b.id==='verAtr'){const o=[...TAR.values()].filter(t=>t.comp!==S.comp&&situ(t)[2]==='late').sort((a,c)=>a.comp.localeCompare(c.comp))[0];if(o){S.comp=o.comp;S.filtro='atrasadas';render()}return}
+  if(b.dataset.chk)return toggle(b.dataset.chk);
+  if(b.dataset.open)return abrir(b.dataset.open);
+  try{
+    if(b.dataset.tog){const id=b.closest('[data-emp]').dataset.emp,e2=EMP.get(id);const s=new Set(e2.obrigacoes||[]);s.has(b.dataset.tog)?s.delete(b.dataset.tog):s.add(b.dataset.tog);await db.doc('empresas/'+id).update({obrigacoes:[...s]});return}
+    if(b.id==='addEmp'){const n=$('novaEmp').value.trim();if(!n)return toast('Digite o nome da empresa.');let id=slug(n);while(EMP.has(id))id+='-2';await db.doc('empresas/'+id).set({nome:n,regime:$('novaReg').value,obrigacoes:[],obs:''});toast('Empresa adicionada. Ligue as obrigações dela abaixo.');return}
+    if(b.id==='addObr'){let id='obr-'+Date.now().toString(36);await db.doc('obrigacoes/'+id).set({nome:'Nova obrigação',tipo:'fixo',dia:20,meses:1,ajuste:'nenhum',per:'avulsa',obs:'',ordem:50});return}
+    if(b.dataset.delemp||b.dataset.delobr){if(!b.dataset.c){b.dataset.c=1;b.textContent='Toque de novo para confirmar';return}
+      if(b.dataset.delemp)await db.doc('empresas/'+b.dataset.delemp).delete();else await db.doc('obrigacoes/'+b.dataset.delobr).delete();toast('Excluído. Tarefas já criadas foram mantidas.');return}
+  }catch(er){fail(er)}
+});
+
+render();
+(async()=>{
+  db=await window.dbReady;
+  if(!db){render();return}
+  const slow=setTimeout(()=>{if(!(loaded.e&&loaded.o&&loaded.t))$('prog').textContent='Os dados estão demorando para chegar. Verifique a conexão.'},10000);
+  const sub=(col,map,key)=>db.collection(col).onSnapshot(s=>{
+    map.clear();s.docs.forEach(d=>map.set(d.id,d.data()));
+    if(!s.metadata.fromCache)loaded[key]=true;else if(s.size)loaded[key]=true;
+    if(loaded.e&&loaded.o&&loaded.t)clearTimeout(slow);
+    render();
+  },err=>{console.error(err);loaded[key]=true;clearTimeout(slow);toast('Erro ao carregar '+col+'.');render()});
+  sub('empresas',EMP,'e');sub('obrigacoes',OBR,'o');sub('tarefas',TAR,'t');
+})();
+}
+</script>
+<script type="module" src="firebase.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
